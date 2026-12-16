@@ -17,7 +17,20 @@ dialog{border:none;border-radius:25px;padding:28px;width:min(540px,94%);backgrou
 #tea label{font-size:14px}#tea .buttons:last-child{margin-left:auto}
 dialog #tea{padding:9px;margin:8px 0;gap:7px}dialog #tea .dial,dialog #tea #settings{display:none}
 </style>
-<header><nav><strong>☕ Moni’s Study Café</strong><button id="journal">✎ My notebook</button></nav></header>
+<header>
+  <nav>
+    <strong>☕ Moni’s Study Café</strong>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <a href="./index.html" style="color:inherit;text-decoration:none;padding:10px 15px;">
+        📚 Learning
+      </a>
+      <a href="./reset-2027.html" style="background:#efdee7;color:inherit;text-decoration:none;padding:10px 15px;border-radius:16px;font-weight:600;">
+        🎀 2027 Reset
+      </a>
+      <button id="journal">✎ My notebook</button>
+    </div>
+  </nav>
+</header>
 <main><div id="status" role="status"></div>
 <details id="account"><summary style="cursor:pointer;padding-top:12px" id="identity">☁ Sign in to sync</summary>
 <form id="login"><p>Sync your lessons and notebook with Supabase. Guest saves stay separate. To transfer them, download a study save before signing in and import it afterwards.</p>
