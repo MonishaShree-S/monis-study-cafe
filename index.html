@@ -6,6 +6,16 @@
 .hero{background:#eee5f9;border-radius:30px;margin:32px 0;padding:34px 5%;display:flex;align-items:center;position:relative;overflow:hidden}.hero>div{flex:1}.hero svg{width:42%;max-height:250px}h1{font-size:clamp(34px,4vw,51px);line-height:1.04;margin:16px 0}h2{font-size:30px;margin:0}h3{font-size:23px;margin:12px 0 4px}p{margin:8px 0 18px}small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.go,.go:hover{background:#49343b;color:white;padding:13px 22px;box-shadow:0 4px #291b2225}.meter{width:160px;background:#eddfd7;height:9px;border-radius:20px;overflow:hidden}.meter div{height:100%;background:#608468;transition:width .4s}.stats{text-align:right;font-size:14px;font-weight:600}.stats .meter{margin-top:5px}
 #cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:22px 0 48px}.card{background:white;border:1px solid #e8dcd3;border-radius:22px;text-align:left;padding:21px;box-shadow:0 4px #55351708;font-weight:400;transition:transform .18s}.card:hover{background:white;transform:translateY(-3px)}.card span{background:var(--t);padding:6px 12px;border-radius:16px;font-weight:600;font-size:13px}.card p{font-size:14px;color:#705f59;margin:0}.card b{font-size:21px}.card small{color:#765d55}
 dialog{border:none;border-radius:25px;padding:28px;width:min(540px,94%);background:#fffcf6;color:inherit;max-height:90dvh}dialog::backdrop{background:#32233966;backdrop-filter:blur(4px)}pre{background:#443641;color:#fff4db;border-radius:15px;white-space:pre-wrap;padding:16px;font-size:14px}textarea{width:100%;border:1px solid #bba79d;border-radius:14px;padding:14px;background:#fff;margin-top:8px}#choices button{display:block;width:100%;text-align:left;background:white;border:1px solid #dfd1cb;margin:8px 0}#choices button:hover{background:#eee5f9}#feedback{font-weight:600}#status{font-size:14px;color:#864734}.hide{display:none!important}#steam{animation:drift 3s infinite alternate ease-in-out}@keyframes drift{to{transform:translateY(-7px);opacity:.5}}@media(prefers-reduced-motion:reduce){#steam{animation:none}}@media(max-width:680px){#cards{grid-template-columns:1fr}.hero{flex-direction:column-reverse;align-items:start;padding:22px}.hero svg{width:80%;align-self:center;max-height:165px}.meter{width:95px}strong{font-size:19px}nav button{padding:7px}h2{font-size:25px}.hero{margin:18px 0}}
+#tea{background:#ffeadf;border:1px solid #f3cebb;border-radius:22px;padding:14px 18px;margin:12px 0 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#tea .dial{display:grid;place-items:center;background:conic-gradient(#bf6256 var(--progress,0%),#f3cdbf 0);width:64px;height:64px;border-radius:50%}
+#tea .dial span{display:grid;place-items:center;background:#fff9eb;border-radius:50%;width:55px;height:55px;font-size:30px}
+#tea time{font:bold 29px/1.1 Consolas,monospace;display:block}
+#tea .buttons{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#tea button,#mins{padding:9px 11px;background:#fffbf5;border-radius:13px;font-size:14px}
+#tea button:hover{background:#f5d2c2}#tea button[aria-pressed=true],#tea #run{background:#593943;color:white}
+#tea #run{min-width:76px}#mins{width:72px;border:1px solid #bc887a;color:inherit}
+#tea label{font-size:14px}#tea .buttons:last-child{margin-left:auto}
+dialog #tea{padding:9px;margin:8px 0;gap:7px}dialog #tea .dial,dialog #tea #settings{display:none}
 </style>
 <header><nav><strong>☕ Moni’s Study Café</strong><button id="journal">✎ My notebook</button></nav></header>
 <main><div id="status" role="status"></div>
@@ -45,6 +55,61 @@ dialog{border:none;border-radius:25px;padding:28px;width:min(540px,94%);backgrou
 <h2 id="title"></h2><div id="study"><p id="intro"></p><pre id="example"></pre><b id="question"></b><div id="choices"></div><p id="feedback" aria-live="polite"></p><button class="go hide" id="next"></button></div>
 <div class="hide" id="notes"><label for="memo">My ideas, questions and interview notes</label><textarea rows="9" id="memo" placeholder="How would I explain this solution in an interview?"></textarea><div id="saved" role="status"></div><button id="download">↓ Save a copy</button></div></dialog>
 </main>
+<section id="tea" aria-label="Study timer">
+<div class="dial" aria-hidden="true"><span id="cup">🍵</span></div>
+<div><small id="mood" role="status">Focus timer</small><time role="timer" id="clock">25:00</time></div>
+<div class="buttons" id="settings">
+<button data-min="5">5m</button><button data-min="15">15m</button><button data-min="25">25m</button><button data-min="45">45m</button>
+<label><input id="mins" type="number" min="1" max="180" step="1" required value="25" aria-label="Custom minutes"> min</label></div>
+<div class="buttons"><button id="run">▶ Start</button><button id="reset">Reset</button><button id="sound" aria-label="Chime on completion" aria-pressed="false">🔕</button></div>
+</section>
+<script>
+(()=>{
+const el=id=>document.getElementById(id),tea=el('tea'),mins=el('mins'),run=el('run'),lesson=el('lesson'),home=document.createComment('timer')
+document.querySelector('.hero').after(home)
+function dock(){if(lesson.open)el('title').before(tea);else home.after(tea)}
+dock();new MutationObserver(dock).observe(lesson,{attributes:true,attributeFilter:['open']})
+const presets=tea.querySelectorAll('[data-min]'),key='cafe.focus.v1',title=document.title
+let duration=1500000,left=duration,end=0,audio,sound=false
+function persist(){try{sessionStorage.setItem(key,JSON.stringify({duration,left,end,sound}))}catch{}}
+try{
+const s=JSON.parse(sessionStorage.getItem(key))
+if(s&&s.duration>=60000&&s.duration<=10800000&&s.left>=0&&s.left<=s.duration&&Number.isFinite(s.end)){
+duration=s.duration;left=s.left;end=s.end;sound=!!s.sound;mins.value=duration/60000}
+}catch{}
+function unlock(){try{audio??=new AudioContext();audio.resume().catch(()=>{})}catch{}}
+function chime(){if(!sound||!audio)return
+;[659,880,988].forEach((hz,i)=>{const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.18
+o.frequency.value=hz;g.gain.setValueAtTime(.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+.55)
+o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.56)})}
+function draw(){
+const sec=Math.ceil(left/1000),display=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')
+el('clock').textContent=display;tea.style.setProperty('--progress',100*(1-left/duration)+'%')
+document.title=left===0?'🌸 Time’s up!':end?display+' · '+title:title
+const mood=left===0?'Time’s up!':end?'Focus time':left<duration?'Paused':'Focus timer'
+if(el('mood').textContent!==mood)el('mood').textContent=mood
+el('cup').textContent=left===0?'🌸':end?'☕':'🍵'
+run.textContent=end?'Ⅱ Pause':left===0?'Again':left<duration?'Resume':'▶ Start'
+mins.disabled=!!end
+presets.forEach(b=>{b.disabled=!!end;b.setAttribute('aria-pressed',+b.dataset.min===duration/60000)})
+el('sound').textContent=sound?'🔔':'🔕';el('sound').setAttribute('aria-pressed',sound)
+}
+function tick(){if(!end)return
+const old=left;left=Math.max(0,Math.min(duration,end-Date.now()))
+if(!left){end=0;persist();chime()}
+if(!left||Math.ceil(old/1000)!==Math.ceil(left/1000))draw()}
+function reset(){end=0;left=duration;mins.value=duration/60000;persist();draw()}
+mins.oninput=()=>{if(mins.validity.valid){duration=mins.valueAsNumber*60000;reset()}}
+presets.forEach(b=>b.onclick=()=>{duration=+b.dataset.min*60000;reset()})
+el('reset').onclick=reset
+el('sound').onclick=()=>{sound=!sound;if(sound)unlock();persist();draw()}
+run.onclick=()=>{if(end){tick();end=0}else{
+if(!mins.reportValidity())return
+if(sound)unlock();if(!left)left=duration;end=Date.now()+left}
+persist();draw()}
+tick();draw();setInterval(tick,250);document.addEventListener('visibilitychange',tick)
+})()
+</script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id)
