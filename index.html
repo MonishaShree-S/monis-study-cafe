@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moni’s Study Café</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fffbf4;color:#423332;font:16px/1.5 "Segoe UI",sans-serif}main,nav{max-width:1090px;margin:auto;padding:0 5%}header{border-bottom:1px solid #ecdfd1}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}nav{min-height:78px}strong,h1,h2,h3{font-family:Georgia,serif;letter-spacing:-.03em}strong{font-size:23px}button,textarea{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer;font-weight:600;border-radius:16px;padding:10px 15px}button:hover{filter:brightness(.96);background-color:#f6e8df}button:focus-visible{outline:3px solid #8e579e}button:disabled{opacity:.55;cursor:default}
+.hero{background:#eee5f9;border-radius:30px;margin:32px 0;padding:34px 5%;display:flex;align-items:center;position:relative;overflow:hidden}.hero>div{flex:1}.hero svg{width:42%;max-height:250px}h1{font-size:clamp(34px,4vw,51px);line-height:1.04;margin:16px 0}h2{font-size:30px;margin:0}h3{font-size:23px;margin:12px 0 4px}p{margin:8px 0 18px}small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}.go,.go:hover{background:#49343b;color:white;padding:13px 22px;box-shadow:0 4px #291b2225}.meter{width:160px;background:#eddfd7;height:9px;border-radius:20px;overflow:hidden}.meter div{height:100%;background:#608468;transition:width .4s}.stats{text-align:right;font-size:14px;font-weight:600}.stats .meter{margin-top:5px}
+#cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:22px 0 48px}.card{background:white;border:1px solid #e8dcd3;border-radius:22px;text-align:left;padding:21px;box-shadow:0 4px #55351708;font-weight:400;transition:transform .18s}.card:hover{background:white;transform:translateY(-3px)}.card span{background:var(--t);padding:6px 12px;border-radius:16px;font-weight:600;font-size:13px}.card p{font-size:14px;color:#705f59;margin:0}.card b{font-size:21px}.card small{color:#765d55}
+dialog{border:none;border-radius:25px;padding:28px;width:min(540px,94%);background:#fffcf6;color:inherit;max-height:90dvh}dialog::backdrop{background:#32233966;backdrop-filter:blur(4px)}pre{background:#443641;color:#fff4db;border-radius:15px;white-space:pre-wrap;padding:16px;font-size:14px}textarea{width:100%;border:1px solid #bba79d;border-radius:14px;padding:14px;background:#fff;margin-top:8px}#choices button{display:block;width:100%;text-align:left;background:white;border:1px solid #dfd1cb;margin:8px 0}#choices button:hover{background:#eee5f9}#feedback{font-weight:600}#status{font-size:14px;color:#864734}.hide{display:none!important}#steam{animation:drift 3s infinite alternate ease-in-out}@keyframes drift{to{transform:translateY(-7px);opacity:.5}}@media(prefers-reduced-motion:reduce){#steam{animation:none}}@media(max-width:680px){#cards{grid-template-columns:1fr}.hero{flex-direction:column-reverse;align-items:start;padding:22px}.hero svg{width:80%;align-self:center;max-height:165px}.meter{width:95px}strong{font-size:19px}nav button{padding:7px}h2{font-size:25px}.hero{margin:18px 0}}
+</style>
+<header><nav><strong>☕ Moni’s Study Café</strong><button id="journal">✎ My notebook</button></nav></header>
+<main><div id="status" role="status"></div>
+<section class="hero"><div><small id="tag"></small><h1 id="greet"></h1><p id="today"></p><button class="go" id="start"></button></div>
+<svg viewBox="0 0 370 250" role="img" aria-label="A smiling slice of toast wearing a chef hat and studying on a laptop beside coffee and a plant">
+<g stroke="#523938" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+<ellipse cx="187" cy="219" rx="176" ry="15" fill="#dbcbee" stroke="none"/>
+<path fill="#94b896" d="M56 157Q3 151 12 104Q52 106 56 157M56 157Q42 102 77 82Q101 122 56 157M56 157Q79 110 101 129Q94 158 56 157"/>
+<path fill="#ed967a" d="M25 154h62l-8 58H35Z"/><rect x="20" y="150" width="72" height="14" rx="5" fill="#ffb394"/>
+<path fill="#ca7846" d="M119 182l-5-76C62 40 242 16 257 79Q262 95 245 110l-2 73Z"/>
+<path fill="#ffdfa1" d="M130 182l-5-81C79 49 231 32 247 80Q250 92 234 104l-2 79Z"/>
+<path fill="#fffdf3" d="M139 63l-5-16C100 44 117 6 142 21C149-2 187 3 185 26C211 10 227 49 199 53L197 67Z"/>
+<path d="M151 59l-3-15m33 18 2-15" fill="none"/>
+<path d="M153 104v6m52-6v6" stroke-width="7"/><path d="M172 112q7 12 15 0" fill="none"/>
+<path stroke="#f59b88" stroke-width="9" d="M142 122h10m54 0h10"/>
+<path fill="#ffdfa1" d="M117 149q-40 4-22 39q19 16 32-7M243 148q33 12 18 38l-23-8"/>
+<path fill="#b9b2e8" d="M110 143h135l-11 65H122Z"/><rect x="110" y="207" width="140" height="11" rx="5" fill="#fffdf3"/>
+<path fill="#fff8ef" d="M179 187q-24-14-12-22q7-4 12 3q7-9 13-2q7 8-13 21Z"/>
+<path fill="none" stroke-width="8" d="M331 175q37-6 10 22h-10"/><path fill="#fff9ee" d="M279 162h58q3 52-28 52t-30-52Z"/><ellipse cx="308" cy="162" rx="29" ry="7" fill="#ac6955"/>
+<path id="steam" d="M300 141q-9-10 0-19t0-19m17 37q-8-10 0-19" fill="none" stroke="#ad8fb9"/>
+<path fill="#ffce69" d="M303 32q1 23 19 24q-19 2-19 24q-3-22-20-24q18-1 20-24ZM44 40l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/>
+</g></svg></section>
+<div class="row"><h2>Your learning path</h2><div class="stats"><div id="count"></div><div class="meter"><div id="bar"></div></div></div></div>
+<details><summary style="cursor:pointer;margin-top:16px">💾 Study saves</summary>
+<p>Progress, your last lesson and notes stay in this browser. Download a private copy to move them to another browser or device. The file includes your notes in plain text.</p>
+<button id="backup" class="go">Download study save</button><button id="restore">Import study save</button>
+<input hidden type="file" id="file" accept=".json,application/json"><p id="result" role="status"></p></details>
+<div id="cards"></div>
+<dialog id="lesson" aria-labelledby="title"><div class="row"><small id="phase"></small><button aria-label="Close" onclick="this.closest('dialog').close()">✕</button></div>
+<h2 id="title"></h2><div id="study"><p id="intro"></p><pre id="example"></pre><b id="question"></b><div id="choices"></div><p id="feedback" aria-live="polite"></p><button class="go hide" id="next"></button></div>
+<div class="hide" id="notes"><label for="memo">My ideas, questions and interview notes</label><textarea rows="9" id="memo" placeholder="How would I explain this solution in an interview?"></textarea><div id="saved" role="status"></div><button id="download">↓ Save a copy</button></div></dialog>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id)
+const lessons=[
+['🍚','Python & SQL','The rice detective','Hash maps','Rice is on two shelves. A dictionary can group shelf labels by item in one pass. Each lookup takes constant time on average, plus the time to read the matches.',
+'shelves = {}\nfor item, shelf in rows:\n    shelves.setdefault(item, []).append(shelf)', 'What happens if we use shelves[item] = shelf instead?', ['Both shelves are kept','The last shelf replaces the first','Python sorts the shelves'],1,'Each key holds one value. A list lets that value contain several locations. Building the index takes O(n) expected time and O(n) space.'],
+['🍓','FastAPI & Pydantic','Serve the pantry','Sorting & queues','A GET endpoint can return a sorted copy of stock. Notifications waiting to be sent are a different problem. A FIFO queue serves the oldest request first.',
+'@app.get("/stock")\ndef stock():\n    return sorted(items, key=lambda x: x.name)', 'Which operation retrieves the oldest alert from a deque filled with append()?',['pop()','sort()','popleft()'],2,'popleft() removes the oldest entry in O(1). Sorting the inventory separately takes O(n log n) time in the worst case.'],
+['🥐','SQLAlchemy & LangChain','The price trail','Binary search','A tool can search price history after the model extracts a date. For a sorted list, binary search halves the remaining search area at each step.',
+'days = [1, 5, 9, 12]\ni = bisect_right(days, 8) - 1','Which day has the latest recorded price on or before day 8?',['Day 5','Day 9','Day 1'],0,'The insertion point is index 2. Step back to index 1. Guard against a negative index when no earlier price exists.'],
+['🍵','Agents & MCP','The expiry shortlist','Heaps','The agent asks a read-only tool for the three nearest upcoming dates. Filter missing and past dates before ranking.',
+'heapq.nsmallest(3, upcoming, key=lambda x: x.date)','For k results from a large unsorted stream, which approach uses O(k) working space?',['Store and sort every row','Maintain a bounded heap','Copy all rows into a dictionary'],1,'The heap retains only the best k candidates. For small k the cost is O(n log k). Also compare an indexed SQL query.'],
+['🍅','RAG & pgvector','Recipe matchmaker','Vector similarity','Retrieve recipes by meaning using PostgreSQL and pgvector. Cosine similarity compares direction. Verify ingredient quantities separately in inventory.',
+'Query = (1, 0)\nSoup = (2, 0)\nCake = (0, 1)','Which recipe vector has the highest cosine similarity?',['Cake','They tie','Soup'],2,'Soup points in the same direction, scoring 1. Cake is perpendicular, scoring 0. Similarity alone cannot confirm available stock.'],
+['🥑','LangGraph','The meal planner','Graphs & backtracking','A meal planner can try ingredient substitutions and backtrack when a branch exceeds the budget. Substitutions can form cycles.',
+'Milk → Oat drink → Milk','What stops a branch from looping while allowing other branches to try milk?',['Track visited ingredients on the current path','Add every ingredient again','Sort the graph alphabetically'],0,'Skip repeated nodes on the active path and remove them when backtracking. A workflow should also bound tool calls.'],
+['🍪','AI evaluation','The snack budget','Dynamic programming','Compare a greedy assistant with an exact answer. Spend at most €6 and choose each snack once. A greedy rule picks the highest individual score first.',
+'A   €4   7 points\nB   €3   5 points\nC   €3   5 points','Which basket maximizes points?',['A alone','B and C','A and B'],1,'B and C score 10. A alone scores 7. A and B cost €7. Use a knapsack solver as a benchmark for small integer budgets.'],
+['🧁','Docker & Azure','Café delivery','Performance analysis','Before deploying a service, measure its slowest stage. These example timings are sequential. No cloud account is needed for this exercise.',
+'API validation    10 ms\nDatabase          40 ms\nModel            950 ms','Which change saves the most time?',['Halve validation time','Halve database time','Reduce model time by 20%'],2,'The savings are 5, 20 and 190 ms respectively. Compare quality as well as latency before changing a model.']
+]
+const key='moni.study.v1',colors=['#fae2c7','#fce0e6','#eae2fb','#daeddc']
+let state={done:[],memo:''},current=0
+const valid=i=>Number.isInteger(i)&&i>=0&&i<lessons.length
+function normalize(s){
+if(!s||!Array.isArray(s.done)||!s.done.every(valid)||typeof s.memo!=='string')throw Error()
+return {done:[...new Set(s.done)],memo:s.memo,last:valid(s.last)?s.last:null}
+}
+try{const raw=localStorage.getItem(key);if(raw)state=normalize(JSON.parse(raw))}catch{$('status').textContent='Could not load browser storage. Use Study saves for a portable copy.'}
+$('backup').onclick=()=>{
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:key,state})],{type:'application/json'}));a.download='moni-study-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('restore').onclick=()=>$('file').click()
+$('file').onchange=async e=>{
+const f=e.target.files[0];if(!f)return
+try{
+if(f.size>10000000)throw Error()
+const data=JSON.parse(await f.text());if(data.format!==key)throw Error()
+const s=normalize(data.state)
+if(confirm('Replace current progress and notes with this save ('+s.done.length+' lessons complete)?')){
+state=s;save();render();$('result').textContent='Study save loaded.'}
+}catch{$('result').textContent='Choose a valid Study Café save under 10 MB.'}
+finally{e.target.value=''}}
+function save(){try{localStorage.setItem(key,JSON.stringify(state));$('saved').textContent='Saved in this browser'}catch{$('saved').textContent=$('status').textContent='Session only. Browser storage unavailable.'}}
+const pending=()=>lessons.findIndex((_,i)=>!state.done.includes(i))
+const resume=()=>valid(state.last)&&!state.done.includes(state.last)?state.last:pending()
+function render(){
+let i=resume(),n=state.done.length
+$('tag').textContent=i<0?'All eight tasters complete':'Study session 0'+(i+1)+' / 08'
+$('greet').textContent=i<0?'You did it, Moni!':n?'Welcome back, Moni!':'Let’s learn, Moni!'
+$('today').textContent=i<0?'Ready for a review?':lessons[i][2]+' · '+lessons[i][3]
+$('start').textContent=i<0?'Review lessons ↻':n||valid(state.last)?'Continue learning →':'Start first lesson →'
+$('count').textContent=n+' of 8 complete';$('bar').style.width=n*12.5+'%'
+$('cards').replaceChildren()
+lessons.forEach(([icon,topic,name,dsa],j)=>{
+let b=document.createElement('button');b.className='card';b.style.setProperty('--t',colors[j%4])
+b.innerHTML='<div class="row"><span>'+icon+' '+topic+'</span><small>'+(state.done.includes(j)?'✓ Done':'0'+(j+1))+'</small></div><h3>'+name+'</h3><div class="row"><p>'+dsa+'</p><b>→</b></div>'
+b.onclick=()=>openLesson(j);$('cards').append(b)})
+}
+function show(notes){$('notes').classList.toggle('hide',!notes);$('study').classList.toggle('hide',notes);if(!$('lesson').open)$('lesson').showModal();$('lesson').scrollTop=0}
+function openLesson(i){
+current=i;let [icon,topic,name,dsa,intro,code,q,opts,answer,why]=lessons[i]
+state.last=i;save();render()
+$('phase').textContent=topic+' · '+dsa;$('title').textContent=icon+' '+name;$('intro').textContent=intro;$('example').textContent=code;$('question').textContent=q;$('feedback').textContent='';$('next').classList.add('hide');$('choices').replaceChildren()
+opts.forEach((opt,j)=>{let b=document.createElement('button');b.textContent=opt;b.onclick=()=>{
+if(j!==answer){b.disabled=true;$('feedback').textContent='Try again — check the example above.';return}
+if(!state.done.includes(i)){state.done.push(i);save();render()}
+for(let x of $('choices').children)x.disabled=true
+b.style.background='#d9efda';$('feedback').textContent='✓ Correct! '+why;$('next').textContent=pending()<0?'Finish session ✓':'Next unfinished lesson →';$('next').classList.remove('hide');$('next').focus()
+};$('choices').append(b)});show(false)}
+$('next').onclick=()=>pending()<0?$('lesson').close():openLesson(pending())
+$('start').onclick=()=>openLesson(Math.max(0,resume()))
+$('journal').onclick=()=>{$('phase').textContent='Study café';$('title').textContent='My notebook';$('memo').value=state.memo;show(true)}
+$('memo').oninput=()=>{state.memo=$('memo').value;save()}
+$('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([state.memo],{type:'text/plain'}));a.download='study-notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+render()
+})()
+</script></html>
