@@ -9,6 +9,13 @@ dialog{border:none;border-radius:25px;padding:28px;width:min(540px,94%);backgrou
 </style>
 <header><nav><strong>☕ Moni’s Study Café</strong><button id="journal">✎ My notebook</button></nav></header>
 <main><div id="status" role="status"></div>
+<details id="account"><summary style="cursor:pointer;padding-top:12px" id="identity">☁ Sign in to sync</summary>
+<form id="login"><p>Sync your lessons and notebook with Supabase. Guest saves stay separate. To transfer them, download a study save before signing in and import it afterwards.</p>
+<label>Email <input type="email" required autocomplete="email" id="email"></label>
+<label>Password <input type="password" required minlength="8" autocomplete="current-password" id="pass"></label>
+<button class="go" type="submit">Sign in</button><button type="submit" id="join">Create account</button></form>
+<button hidden id="out">Sign out</button><p role="status" id="message"></p></details>
+<div role="status" id="sync"></div><button hidden id="resolve">Compare saves</button>
 <section class="hero"><div><small id="tag"></small><h1 id="greet"></h1><p id="today"></p><button class="go" id="start"></button></div>
 <svg viewBox="0 0 370 250" role="img" aria-label="A smiling slice of toast wearing a chef hat and studying on a laptop beside coffee and a plant">
 <g stroke="#523938" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -30,7 +37,7 @@ dialog{border:none;border-radius:25px;padding:28px;width:min(540px,94%);backgrou
 </g></svg></section>
 <div class="row"><h2>Your learning path</h2><div class="stats"><div id="count"></div><div class="meter"><div id="bar"></div></div></div></div>
 <details><summary style="cursor:pointer;margin-top:16px">💾 Study saves</summary>
-<p>Progress, your last lesson and notes stay in this browser. Download a private copy to move them to another browser or device. The file includes your notes in plain text.</p>
+<p>Guest saves stay in this browser. Signed-in saves sync to your account. Downloaded files include notes in plain text.</p>
 <button id="backup" class="go">Download study save</button><button id="restore">Import study save</button>
 <input hidden type="file" id="file" accept=".json,application/json"><p id="result" role="status"></p></details>
 <div id="cards"></div>
@@ -80,7 +87,8 @@ if(confirm('Replace current progress and notes with this save ('+s.done.length+'
 state=s;save();render();$('result').textContent='Study save loaded.'}
 }catch{$('result').textContent='Choose a valid Study Café save under 10 MB.'}
 finally{e.target.value=''}}
-function save(){try{localStorage.setItem(key,JSON.stringify(state));$('saved').textContent='Saved in this browser'}catch{$('saved').textContent=$('status').textContent='Session only. Browser storage unavailable.'}}
+function save(){if(uid){dirty=true;cache();$('saved').textContent=$('sync').textContent='Sync pending';clearTimeout(timer);timer=setTimeout(sync,450);return}
+try{localStorage.setItem(key,JSON.stringify(state));$('saved').textContent='Saved in this browser'}catch{$('saved').textContent=$('status').textContent='Session only. Browser storage unavailable.'}}
 const pending=()=>lessons.findIndex((_,i)=>!state.done.includes(i))
 const resume=()=>valid(state.last)&&!state.done.includes(state.last)?state.last:pending()
 function render(){
@@ -112,6 +120,78 @@ $('start').onclick=()=>openLesson(Math.max(0,resume()))
 $('journal').onclick=()=>{$('phase').textContent='Study café';$('title').textContent='My notebook';$('memo').value=state.memo;show(true)}
 $('memo').oninput=()=>{state.memo=$('memo').value;save()}
 $('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([state.memo],{type:'text/plain'}));a.download='study-notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+let client,uid='',rev=0,dirty=false,busy=false,timer,conflict=false
+function cache(){try{sessionStorage.setItem(key+uid,JSON.stringify({state,rev,dirty}))}catch{$('status').textContent='Keep this tab open until synced.'}}
+function report(t){$('sync').textContent=$('saved').textContent=t}
+async function sync(){
+if(!uid||busy||conflict)return
+busy=true
+try{
+const table=()=>client.from('study_saves')
+if(dirty){
+const sent=JSON.stringify(state),row={user_id:uid,data:JSON.parse(sent),revision:rev+1}
+const result=await (rev?table().update(row).eq('user_id',uid).eq('revision',rev):table().insert(row)).select('revision').maybeSingle()
+if(result.error&&result.error.code!=='23505')throw result.error
+if(!result.data){conflict=true;$('resolve').hidden=false;report('Another device saved changes. Compare before continuing.');return}
+rev++;dirty=sent!==JSON.stringify(state);cache()
+}else{
+const {data,error}=await table().select('data,revision').eq('user_id',uid).maybeSingle()
+if(error)throw error
+if(data&&data.revision!==rev&&!dirty){
+if($('lesson').open){report('New save available. Close the lesson or notebook to refresh.');return}
+state=normalize(data.data);rev=data.revision;cache();render()
+}}
+report(dirty?'Sync pending':'✓ Synced')
+}catch{report('Sync unavailable. Keep this tab open to retry or download a save.')}
+finally{busy=false}
+}
+$('resolve').onclick=async()=>{
+const {data,error}=await client.from('study_saves').select('data,revision').eq('user_id',uid).single()
+if(error)return report('Reconnect to compare saves.')
+const remote=normalize(data.data)
+const choice=prompt('Cloud notes: '+remote.memo.slice(0,200)+'\nThis tab: '+state.memo.slice(0,200)+'\nType cloud or tab to choose notes. Completed lessons will be combined. Cancel to download your copy first.')
+if(!['cloud','tab'].includes(choice))return
+state.done=[...new Set([...remote.done,...state.done])]
+if(choice==='cloud')state.memo=remote.memo
+rev=data.revision;conflict=false;$('resolve').hidden=true;render();save()
+}
+async function enter(user){
+if(!user||uid)return
+if($('lesson').open)$('lesson').close()
+uid=user.id;state={done:[],memo:''}
+try{const c=JSON.parse(sessionStorage.getItem(key+uid));if(c){state=normalize(c.state);rev=c.rev;dirty=c.dirty}}catch{}
+$('login').hidden=true;$('out').hidden=false;$('identity').textContent='☁ '+user.email;$('message').textContent='Signed in for this tab.';render();await sync()
+}
+$('login').onsubmit=async e=>{
+e.preventDefault()
+if(!client){$('message').textContent='Connect to the internet and reload for sign-in.';return}
+const credentials={email:$('email').value.trim(),password:$('pass').value}
+$('pass').value='';$('message').textContent='Connecting…'
+try{
+const {data,error}=await (e.submitter===$('join')?client.auth.signUp(credentials):client.auth.signInWithPassword(credentials))
+if(error){$('message').textContent=error.message;return}
+if(data.session)await enter(data.user)
+else $('message').textContent='Confirm your email, then return here and sign in. The confirmation may open a localhost page.'
+}catch{$('message').textContent='Connection failed. Try again.'}
+}
+$('out').onclick=async()=>{
+if(busy||dirty){report('Finish syncing before signing out.');return}
+const old=uid;uid='';document.body.inert=true
+try{await client.auth.signOut({scope:'local'})}finally{sessionStorage.removeItem(key+old);sessionStorage.removeItem('cafe-auth');location.reload()}
+}
 render()
+const lib=document.createElement('script')
+lib.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.js'
+lib.integrity='sha384-l7yJnh/cWKcqeTC5adHUdc5b+J4Kb2QTGRSkCQehn1YT5xEFlrgwnXOYuvrtI1F6'
+lib.crossOrigin='anonymous'
+lib.onload=async()=>{
+client=window.supabase.createClient('https://arvdfigjzobduvcgkjrc.supabase.co','sb_publishable_gYOCrq_dR1IIukSKylIaJg_j-vnXf7n',{auth:{storage:sessionStorage,storageKey:'cafe-auth',detectSessionInUrl:false}})
+const {data}=await client.auth.getSession();if(data.session)await enter(data.session.user)
+setInterval(()=>{if(!document.hidden)sync()},15000)
+window.addEventListener('focus',sync);window.addEventListener('online',sync)
+$('lesson').addEventListener('close',sync)
+}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+document.head.append(lib)
 })()
 </script></html>
